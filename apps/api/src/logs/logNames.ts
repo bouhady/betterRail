@@ -7,6 +7,11 @@ export const logNames = {
     cron: "Cron trigger",
     stationAlertsDisabled: "Station alerts are disabled, subscriptions are not taken or watched",
   },
+  mcp: {
+    requestFailed: "Failed to answer an MCP request",
+    toolFailed: "An MCP tool failed",
+    railSearchFailed: "The rail API failed an MCP trip search, answering from the GTFS timetable",
+  },
   stationAlerts: {
     started: "Station alerts watcher started",
     checkFailed: "Station alerts check failed",

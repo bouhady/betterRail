@@ -44,6 +44,7 @@ answers a request without one with an HTML challenge page, verified from the dep
   — the GTFS journey planner (`src/requests/gtfs-route-api.ts`, ported unchanged), `{ result: { travels } }`.
   Every other `/rail-api/*` path answers the empty legacy envelope (`RAIL_DATA_SOURCE=rail` proxies them upstream instead — which is what production has run since the GTFS
   migration was parked, so the deployed variable is `rail`).
+- `/mcp` — the read-only answers as [MCP](https://modelcontextprotocol.io) tools for AI assistants (see [MCP](#mcp)).
 - `POST|DELETE /api/v1/ride`, `PATCH /api/v1/ride/updateToken`, `PUT|DELETE /api/v1/ride/alarm` — ride tracking.
 - `GET /api/v1/fares?from=&to=`, `GET /api/v1/fares/profiles`.
 - `GET /api/v1/service-status` — the network's health per line for the app's Service Status screens: the GTFS
@@ -66,6 +67,19 @@ answers a request without one with an HTML challenge page, verified from the dep
   (404 otherwise).
 - `/api/v1/internal/*` — `Authorization: Bearer $INGEST_TOKEN` (404 otherwise): `GET ingest/active`, `POST ingest`
   (the container's upload), `POST ingest/run` (start the container now), `GET ingest/status` (the last run and the job's last report), `POST ingest/report` (the job's report), `POST fares/pull`, `POST fares/snapshot`.
+
+### MCP
+
+`https://api.better-rail.co.il/mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server over Streamable
+HTTP, without authentication or sessions. Its tools (`src/mcp/server.ts`) call the same functions as the routes above:
+`find_stations`, `plan_trip`, `get_station_departures`, `get_service_status`, `get_fare`, `get_station_buses` and
+`get_station_info`. All are read-only; rides and push subscriptions belong to a device and are not exposed.
+
+Hosted assistants usually call from outside Israel, where rail.co.il may refuse the Worker's request. `plan_trip` then
+answers from the GTFS timetable. `get_station_buses`, and `get_station_info` for a page not in KV, have no such fallback:
+relaying the rail API through an egress proxy in Israel (`EGRESS_PROXY_RELAY_RAIL=true`) covers them.
+
+Try it locally with `bun run api:dev` and `claude mcp add --transport http better-rail http://localhost:8787/mcp`.
 
 ## Development
 
@@ -90,7 +104,8 @@ Layout:
 ```
 src/
   app.ts, index.ts, scheduled.ts   Elysia app, Worker entry (+ Durable Object exports), cron handler
-  routes/                          rail-api (planner + legacy envelope + rail proxy mode), rides, fares, stations, siri-debug, internal
+  routes/                          rail-api (planner + legacy envelope + rail proxy mode), rides, fares, stations, siri-debug, internal, mcp
+  mcp/                             the MCP server: its tools, station lookup by name, the trip search
   requests/                        gtfs-route-api (the planner), route-api (ride routes), rail-api, rail-via, station-buses
   rides/                           ride-do (Durable Object), tracker (the schedule logic), notify
   siri/                            poller-do (Durable Object), client, correlate, snapshot, platform-store

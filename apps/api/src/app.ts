@@ -18,6 +18,7 @@ import { internalRoutes } from "./routes/internal"
 import { catalogueRoutes } from "./routes/catalogue"
 import { serviceStatusRoutes } from "./routes/service-status"
 import { stationAlertsRoutes } from "./routes/station-alerts"
+import { mcpRoutes } from "./routes/mcp"
 
 // Dynamic mode: Workers forbid code generation from strings (`new Function`), which
 // Elysia's ahead-of-time route compilation relies on.
@@ -38,6 +39,7 @@ export const app = new Elysia({ adapter: CloudflareAdapter, aot: false })
     return "Internal Server Error"
   })
   .get("/isAlive", () => "App is ready! 🚂")
+  .use(mcpRoutes)
   .group("/api/v1", (api) =>
     api
       .use(rideRoutes)
